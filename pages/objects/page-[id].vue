@@ -4,7 +4,7 @@
             :class="[$route.query.embark_id ? 'sr-only--excerpt' : '']"
             :heading="`Objects`"
             :headingElement="'h1'"
-            :subheading="'Explore the more than ten thousand artworks that reside in the collection of the Colby College Museum of Art and shape its teaching mission. The collection represents the breadth and complexity of American art, and also includes works by international artists from antiquity to the present.'"
+            :subheading="'Explore the more than eleven thousand artworks that reside in the collection of the Colby College Museum of Art and shape its teaching mission. The collection represents the breadth and complexity of American art, and also includes works by international artists from antiquity to the present.'"
             :paragraph="'We are temporarily experiencing errors on our collection pages as we update our collection records. You may see &quot;image error&quot; messages and other interruptions during this time. Thank you for your patience.'"
         />
         <ArticleGrid
@@ -35,9 +35,9 @@
                 ogTitle: () => `Objects - Page ${route.params.id} | Colby College Museum of Art`,
                 title: () => `Objects - Page ${route.params.id} | Colby College Museum of Art`,
                 ogDescription: () =>
-                    'Explore the more than ten thousand artworks that reside in the collection of the Colby College Museum of Art and shape its teaching mission. The collection represents the breadth and complexity of American art, and also includes works by international artists from antiquity to the present.',
+                    'Explore the more than eleven thousand artworks that reside in the collection of the Colby College Museum of Art and shape its teaching mission. The collection represents the breadth and complexity of American art, and also includes works by international artists from antiquity to the present.',
                 description: () =>
-                    'Explore the more than ten thousand artworks that reside in the collection of the Colby College Museum of Art and shape its teaching mission. The collection represents the breadth and complexity of American art, and also includes works by international artists from antiquity to the present.',
+                    'Explore the more than eleven thousand artworks that reside in the collection of the Colby College Museum of Art and shape its teaching mission. The collection represents the breadth and complexity of American art, and also includes works by international artists from antiquity to the present.',
             });
 
             definePageMeta({
