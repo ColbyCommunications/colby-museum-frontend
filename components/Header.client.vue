@@ -48,6 +48,7 @@
                     <button
                         class="header__hamburger"
                         :aria-expanded="drawerActive"
+                        :aria-label="drawerActive ? 'Close Menu' : 'Open Menu'"
                         @click="toggleDrawer()"
                     >
                         <span></span>
@@ -55,7 +56,7 @@
                 </div>
             </div>
         </div>
-        <div class="header__drawer">
+        <div class="header__drawer" @keydown.esc="handleEscape">
             <div class="header__inner grid">
                 <nav class="header__primary" aria-label="Primary Menu">
                     <ul>
@@ -74,7 +75,10 @@
                             >
                             <button
                                 v-if="item.children"
+                                type="button"
                                 class="header__dropdown-btn"
+                                :aria-label="`${active === index ? 'Collapse' : 'Expand'} ${item.title.replace('amp;', '')} submenu`"
+                                :aria-expanded="active === index"
                                 @click="toggleActive(index)"
                             >
                                 <IconArrow />
@@ -281,6 +285,26 @@
             active.value = undefined;
         } else {
             active.value = i;
+        }
+    };
+
+    const handleEscape = async (e) => {
+        if (!drawerActive.value) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (active.value !== undefined) {
+            const button = header.value.querySelector(
+                '.header__primary li.active > .header__dropdown-btn'
+            );
+            active.value = undefined;
+            await nextTick();
+            button?.focus();
+        } else {
+            toggleDrawer();
+            await nextTick();
+            header.value.querySelector('.header__hamburger')?.focus();
         }
     };
 
@@ -722,7 +746,11 @@
             transition: $transition-default;
 
             @include breakpoint(large) {
-                display: none;
+                display: block;
+                top: 50%;
+                right: -30px;
+                transform: translateY(-50%);
+                cursor: pointer;
             }
 
             li.active & {
@@ -798,11 +826,12 @@
                         white-space: nowrap;
                     }
 
-                    &:hover {
+                    &:hover,
+                    &:focus-visible {
                         color: map.get($layout-colors, hover);
 
                         .dark-mode & {
-                            color: map.get($layout-dm-colors, hover);
+                            color: $white;
                         }
                     }
                 }
