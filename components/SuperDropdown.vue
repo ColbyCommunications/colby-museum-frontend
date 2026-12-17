@@ -7,8 +7,9 @@
             sort ? 'super-dropdown--sort' : '',
         ]"
         @mouseleave="active = false"
+        @keydown.esc="handleEscape"
     >
-        <button class="super-dropdown__btn" @click="toggleActive()">
+        <button class="super-dropdown__btn" :aria-expanded="active" @click="toggleActive()">
             <span class="super-dropdown__heading">
                 {{ heading }}
             </span>
@@ -112,6 +113,17 @@
         methods: {
             toggleActive() {
                 this.active = !this.active;
+            },
+            handleEscape(e) {
+                if (!this.active) return;
+
+                e.preventDefault();
+                e.stopPropagation();
+                this.active = false;
+
+                this.$nextTick(() => {
+                    this.$el.querySelector('.super-dropdown__btn')?.focus();
+                });
             },
         },
     };
@@ -483,16 +495,17 @@
                     }
                 }
 
-                &:hover {
+                &:hover,
+                &:focus-visible {
                     color: map.get($layout-colors, hover);
 
                     .dark-mode & {
-                        color: map.get($layout-dm-colors, hover);
+                        color: $white;
                     }
 
                     .super-dropdown:hover & {
                         .dark-mode & {
-                            color: map.get($layout-colors, hover);
+                            color: $white;
                         }
                     }
                 }
