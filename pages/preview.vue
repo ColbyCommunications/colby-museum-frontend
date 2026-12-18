@@ -6,8 +6,7 @@
             <p>Unable to load draft for ID: {{ route.query.id }}</p>
         </div>
 
-        
-
+    
         <!-- Render Content -->
         <template v-else-if="pageData">
             <div class="preview-banner">
@@ -30,6 +29,52 @@
                 :headingElement="'h1'"
                 :subheading="excerpt"
             />
+            <ArticleGrid
+                v-if="pageType === 'events'"
+                class="article-grid--event-meta"
+                :bordered="true"
+                :columns="'4'"
+                :items="[
+                    {
+                        heading: 'Location',
+                        paragraph: location ? location.charAt(0).toUpperCase() + location.slice(1) : '',
+                    },
+                    {
+                        heading: 'Space',
+                        paragraph: address ? address : '',
+                    },
+                    {
+                        heading: 'Date',
+                        paragraph: String(date),
+                    },
+                    {
+                        heading: 'Time',
+                        paragraph: start_time + '&ndash;' + end_time + (timezone ? ' (' + timezone + ')' : ''),
+                    },
+                ]"
+            />
+            <ArticleGrid
+                v-if="pageType === 'exhibitions'"
+                class="article-grid--event-meta"
+                :bordered="true"
+                :columns="'3'"
+                :items="[
+                    {
+                        heading: 'Location',
+                        paragraph: location ? location.charAt(0).toUpperCase() + location.slice(1) : '',
+                    },
+                    {
+                        heading: 'Space',
+                        paragraph: address ? address : '',
+                    },
+                    {
+                        heading: 'Dates',
+                        paragraph: end_date
+                            ? `${formatDate(String(date))}&ndash;${formatDate(String(end_date))}`
+                            : formatDate(String(date)),
+                    },
+                ]"
+            />
             <BaseModule v-for="(item, index) in components" :key="index" :moduleData="item" />
         </template>
     </div>
@@ -38,8 +83,8 @@
 <script setup>
     import { onMounted, ref, computed } from 'vue';
     import transitionConfig from '../helpers/transitionConfig';
+    import formatDate from '~/helpers/formatDate';
 
-    // 1. Props & Page Setup
     const props = defineProps({
         interface: {
             type: Object,
@@ -54,28 +99,26 @@
     const route = useRoute();
     const fullPath = route.fullPath;
 
-    const pageId = computed(() => route.query.id)
-    const pageType = computed(() => route.query.type || 'page')
+    const pageId = computed(() => route.query.id);
+    const pageType = computed(() => route.query.type || 'page');
 
-    // 1. Generate a unique timestamp for every page load/refresh
-    const cacheBuster = ref(Date.now())
+    // ✅ FIX 1: useState syncs the exact same timestamp between Server and Client
+    const cacheBuster = useState(`preview-ts-${pageId.value}`, () => Date.now());
 
-    // 2. Fetch with dynamic key & timestamp query param
+    // ✅ FIX 2: Keep the useFetch key consistent for hydration
     const { data: draftResponse, error } = await useFetch(
         () => `/api/wp-draft/${pageId.value}`,
         {
             query: { 
                 type: pageType.value, 
-                _t: cacheBuster.value // Prevents browser/WP caching
+                _t: cacheBuster.value,
             },
-            key: `preview-${pageId.value}-${cacheBuster.value}`, // Prevents Nuxt memory caching
+            key: `preview-${pageType.value}-${pageId.value}`,
+            getCachedData: () => undefined, // Always fetch fresh, never reuse Nuxt client cache
         }
     );
 
-    // 3. Data Transformation & Computed Wrappers
     const pageData = computed(() => draftResponse.value || null);
-    
-    // Breadcrumbs fallback (if not provided in direct REST payload)
     const breadcrumbs = computed(() => pageData.value?.breadcrumbs || []);
 
     const title = computed(() => {
@@ -93,7 +136,93 @@
     const heading_visible = computed(() => pageData.value?.acf?.heading_visible ?? true);
     const excerpt_visible = computed(() => pageData.value?.acf?.excerpt_visible ?? true);
 
-    // Safely map block_data into BaseModule structures
+    /* Event Formatting Helpers */
+    const formatTime = (value) => {
+        if (!value || typeof value !== 'string') return '';
+        const raw = value.trim().toLowerCase();
+        const match = raw.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm|a\.m\.|p\.m\.)?$/);
+        if (!match) return value;
+
+        let hour = Number(match[1]);
+        const minutes = match[2];
+        const meridiem = match[3]?.replace(/\./g, '');
+
+        if (meridiem === 'am' || meridiem === 'pm') {
+            const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+            return `${displayHour}:${minutes} ${meridiem === 'am' ? 'a.m.' : 'p.m.'}`;
+        }
+
+        const computedMeridiem = hour >= 12 ? 'p.m.' : 'a.m.';
+        const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+        return `${displayHour}:${minutes} ${computedMeridiem}`;
+    };
+
+    const formatAcfDate = (value) => {
+        if (!value || typeof value !== 'string' || value.length < 8) return '';
+        return new Date(
+            `${value.substr(0, 4)}-${value.substr(4, 2)}-${value.substr(6, 2)}T00:00:00`
+        ).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: '2-digit',
+            hour12: false,
+        });
+    };
+
+    // ✅ FIX 3: Wrap event fields in computed() so they update when pageData resolves
+    const location = computed(() =>
+        pageType.value === 'events' || pageType.value === 'exhibitions' ? pageData.value?.acf?.location || '' : ''
+    );
+    const address = computed(() =>
+        pageType.value === 'events' || pageType.value === 'exhibitions' ? pageData.value?.acf?.address || '' : ''
+    );
+
+    const date = computed(() => {
+        if (pageType.value === 'events'){
+        const start = formatAcfDate(pageData.value?.acf?.date);
+        const end = formatAcfDate(pageData.value?.acf?.end_date);
+        return start && end && start !== end ? `${start}&ndash;${end}` : start;
+        } else if (pageType.value === 'exhibitions') {
+            const postDate = pageData?.value?.acf?.date
+            const date = postDate
+        ? new Date(
+              `${postDate.substr(0, 4)}-${postDate.substr(4, 2)}-${postDate.substr(6, 2)}T00:00:00`
+          ).toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'long',
+              day: '2-digit',
+              hour12: false,
+          })
+        : '';
+
+        return date;
+        }
+    });
+    
+    // for exhibitions
+    let end_date;
+    if (pageData?.value?.acf?.end_date) {
+        end_date = new Date(
+            `${pageData.value.acf.end_date.substr(0, 4)}-${pageData.value.acf.end_date.substr(
+                4,
+                2
+            )}-${pageData.value.acf.end_date.substr(6, 2)}T00:00:00`
+        ).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: '2-digit',
+            hour12: false,
+        });
+    }
+
+    const start_time = computed(() =>
+        pageData.value?.acf?.start_time ? formatTime(pageData.value.acf.start_time) : ''
+    );
+    const end_time = computed(() =>
+        pageData.value?.acf?.end_time ? formatTime(pageData.value.acf.end_time) : ''
+    );
+    const timezone = computed(() => pageData.value?.acf?.timezone?.trim() || '');
+
     const components = computed(() => {
         const blocks = pageData.value?.block_data ?? [];
         return blocks.map((comp, i) => {
@@ -111,7 +240,6 @@
         });
     });
 
-    // 4. Utility Functions & Lifecycle Hooks
     const hasFileExtension = (fileName) => {
         return fileName ? fileName.includes('.pdf') : false;
     };
