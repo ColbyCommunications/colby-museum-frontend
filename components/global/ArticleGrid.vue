@@ -46,7 +46,7 @@
                 </div>
                 <div class="filter__button">
                     <div class="horizontal-curtain" />
-                    <button @click="drawerActive = !drawerActive">
+                    <button :aria-expanded="drawerActive" @click="drawerActive = !drawerActive">
                         <IconFilter />
                         <span>All Filters</span>
                     </button>
