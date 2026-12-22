@@ -751,6 +751,13 @@
                 right: -30px;
                 transform: translateY(-50%);
                 cursor: pointer;
+                opacity: 0;
+                pointer-events: none;
+
+                &:focus-visible {
+                    opacity: 1;
+                    pointer-events: auto;
+                }
             }
 
             li.active & {
