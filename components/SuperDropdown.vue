@@ -9,7 +9,7 @@
         @mouseleave="active = false"
         @keydown.esc="handleEscape"
     >
-        <button class="super-dropdown__btn" :aria-expanded="active" @click="toggleActive()">
+        <button class="super-dropdown__btn" :aria-label="events ? $attrs['aria-label'] : undefined" :aria-expanded="active" @click="toggleActive()">
             <span class="super-dropdown__heading">
                 {{ heading }}
             </span>
@@ -204,7 +204,8 @@
                 }
             }
 
-            .super-dropdown:hover & {
+            .super-dropdown:hover &,
+            .super-dropdown--active & {
                 background-color: map.get($layout-colors, ambiant);
 
                 .dark-mode & {
@@ -385,7 +386,8 @@
                 }
             }
 
-            .super-dropdown:hover & {
+            .super-dropdown:hover &,
+            .super-dropdown--active & {
                 background-color: map.get($layout-colors, ambiant);
 
                 .dark-mode & {

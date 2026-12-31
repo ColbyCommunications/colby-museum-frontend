@@ -13,7 +13,7 @@
   display: inline-block;
   padding: 6px 7px;
   font-weight: 700;
-  color: map.get($layout-colors, accent);
+  color: $black;
   border-radius: 2px;
   background-color: map.get($signal-colors, open);
 

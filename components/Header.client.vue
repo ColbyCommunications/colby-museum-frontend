@@ -23,11 +23,12 @@
                     <Logo />
                 </NuxtLink>
                 <div class="header__activity">
-                    <SearchInput ref="searchInput" :placeholder="'Search Colby Museum'" />
+                    <SearchInput ref="searchInput" :placeholder="'Search Colby Museum'" @keydown.esc="handleSearchEscape" />
                     <SuperDropdown
                         :class="[dropdownClassCampus]"
                         :size="'large'"
                         :heading="dropdownHeadingCampus"
+                        :aria-label="`Campus Today, ${campusStatus.isOpen ? 'Open now' : 'Closed'}`"
                         :events="campusEvent"
                         :hours="dropdownHoursCampus"
                     />
@@ -35,6 +36,7 @@
                         :class="[dropdownClassDowntown]"
                         :size="'large'"
                         :heading="dropdownHeadingDowntown"
+                        :aria-label="`Downtown Today, ${downtownStatus.isOpen ? 'Open now' : 'Closed'}`"
                         :events="downtownEvent"
                         :hours="dropdownHoursDowntown"
                     />
@@ -63,7 +65,9 @@
                         <li
                             v-for="(item, index) in primary"
                             :key="index"
-                            :class="{ active: active == index }"
+                            :class="{ active: active == index, dismissed: dismissed === index }"
+                            @mouseleave="dismissed = null"
+                            @focusout="!$event.currentTarget.contains($event.relatedTarget) && (dismissed = null)"
                             @keyup.left="keyboardLeft($event)"
                             @keyup.right="keyboardRight($event)"
                         >
@@ -171,6 +175,7 @@
 
     // Reactive State
     const active = ref(undefined);
+    const dismissed = ref(null);
     const drawerActive = ref(false);
     const searchActive = ref(false);
     const input = ref('');
@@ -264,6 +269,19 @@
         closeDrawer();
     };
 
+    const handleSearchEscape = async (e) => {
+        if (!iface.search) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        searchActive.value = true;
+        iface.setSearch(false);
+
+        await nextTick();
+        header.value.querySelector('.header__search-btn')?.focus();
+    };
+
     const toggleDrawer = () => {
         if (process.client) window.scrollTo(0, 0);
         drawerActive.value = !drawerActive.value;
@@ -281,6 +299,7 @@
     };
 
     const toggleActive = (i) => {
+        dismissed.value = null;
         if (active.value === i) {
             active.value = undefined;
         } else {
@@ -289,8 +308,20 @@
     };
 
     const handleEscape = async (e) => {
-        if (!drawerActive.value) return;
+        if (!drawerActive.value) {
+            const item = e.target.closest('.header__primary > ul > li');
+            const button = item?.querySelector('.header__dropdown-btn');
+            if (!button) return;
 
+            e.preventDefault();
+            e.stopPropagation();
+
+            dismissed.value = Array.from(item.parentElement.children).indexOf(item);
+            active.value = undefined;
+            await nextTick();
+            button.focus();
+            return;
+        }
         e.preventDefault();
         e.stopPropagation();
 
@@ -808,8 +839,8 @@
                 }
             }
 
-            li:hover &,
-            li:focus-within & {
+            li:not(.dismissed):hover &,
+            li:not(.dismissed):focus-within & {
                 @include breakpoint(large) {
                     opacity: 1;
                     visibility: visible;
