@@ -46,7 +46,7 @@
                 </div>
                 <div class="filter__button">
                     <div class="horizontal-curtain" />
-                    <button :aria-expanded="drawerActive" @click="drawerActive = !drawerActive">
+                    <button ref="filterToggle" :aria-expanded="drawerActive" @click="drawerActive = !drawerActive" @keydown.esc="handleFilterEscape">
                         <IconFilter />
                         <span>All Filters</span>
                     </button>
@@ -285,7 +285,7 @@
                 </div>
             </div>
             <div ref="drawerRef">
-                <div class="filter__drawer" :class="{ 'filter__drawer--active': drawerActive }">
+                <div class="filter__drawer" :class="{ 'filter__drawer--active': drawerActive }" @keydown.esc="handleFilterEscape">
                     <div class="filter__drawer-top">
                         <h3 class="filter__heading heading-style-3" v-text="'Filters'" />
                         <button class="filter__close-btn" @click="drawerActive = !drawerActive">
@@ -1328,6 +1328,16 @@
     const location = ref([]);
     const input = ref(undefined);
     const drawerActive = ref(false);
+    const filterToggle = ref(null);
+    const handleFilterEscape = async (e) => {
+        if (!drawerActive.value) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        drawerActive.value = false;
+        await nextTick();
+        filterToggle.value?.focus();
+    };
 
     // Template Refs
     const filterRef = ref(null);
